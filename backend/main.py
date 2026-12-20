@@ -1,4 +1,3 @@
-
 import os
 import time
 
@@ -10,22 +9,19 @@ from google.genai import types
 
 load_dotenv()
 
+# Railway par khali folders git mein nahi aate, isliye yahan bana lete hain
+os.makedirs("uploads", exist_ok=True)
+
 app = FastAPI(
     title="MediConnect API",
     description="AI-Powered Smart Healthcare Assistant",
     version="1.0.0"
 )
 
+# Hackathon demo ke liye sab origins allowed (Flutter web / localhost / deployed)
 app.add_middleware(
     CORSMiddleware,
-   allow_origins=[
-    "http://localhost:58004",
-    "http://127.0.0.1:58004",
-    "http://localhost:58005",
-    "http://127.0.0.1:58005",
-    "http://localhost:64507",
-    "http://127.0.0.1:64507",
-],
+    allow_origins=["*"],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -57,7 +53,7 @@ def analyze_report(file: UploadFile = File(...)):
     if not api_key:
         raise HTTPException(
             status_code=500,
-            detail="Gemini API key is missing in backend .env file."
+            detail="Gemini API key is missing. Set GEMINI_API_KEY in environment variables."
         )
 
     allowed_types = {
@@ -128,6 +124,8 @@ def analyze_report(file: UploadFile = File(...)):
             response = None
             last_error = None
 
+            # Model names wahi hain jo tumhare local code mein chal rahe the.
+            # Agar 503 aaye toh Google AI Studio se exact naam check karo.
             models_to_try = [
                 "gemini-3.8-flash",
                 "gemini-3.5-flash-lite"
@@ -136,9 +134,7 @@ def analyze_report(file: UploadFile = File(...)):
             for model_name in models_to_try:
                 for attempt in range(2):
                     try:
-                        print(
-                            f"Trying {model_name}, attempt {attempt + 1}"
-                        )
+                        print(f"Trying {model_name}, attempt {attempt + 1}")
 
                         response = client.models.generate_content(
                             model=model_name,
@@ -195,5 +191,8 @@ def analyze_report(file: UploadFile = File(...)):
     finally:
         file.file.close()
 
-from report_routes import router as report_router
+
+# Router import neeche hi rakha hai (jaisa pehle tha), taake app pehle ban jaye
+from report_routes import router as report_router  # noqa: E402
+
 app.include_router(report_router)
