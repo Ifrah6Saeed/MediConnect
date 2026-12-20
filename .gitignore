@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.env
+.env.*
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+.packages
+
+# IDE
+.vscode/
+.idea/
+
+# Sensitive files
+firebase-admin.json
+serviceAccountKey.json
+*service-account*.json
+
+# Uploaded medical files
+backend/uploads/
+
+# Local databases and logs
+*.db
+*.sqlite
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
