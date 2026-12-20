@@ -1,5 +1,8 @@
-﻿import os
+﻿
+import os
 import uuid
+import base64
+import json
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -14,20 +17,31 @@ security = HTTPBearer()
 
 # Firebase Admin initialization
 if not firebase_admin._apps:
-    credential_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
+    firebase_base64 = os.getenv("FIREBASE_SERVICE_ACCOUNT_BASE64")
 
-    if not credential_path:
-        local_app_data = os.getenv("LOCALAPPDATA", "")
-        credential_path = os.path.join(
-            local_app_data, "MediConnect", "firebase-admin.json"
+    if firebase_base64:
+        service_account_info = json.loads(
+            base64.b64decode(firebase_base64).decode("utf-8")
         )
+        firebase_credential = credentials.Certificate(service_account_info)
 
-    if not os.path.isfile(credential_path):
-        raise RuntimeError("Firebase Admin credentials file was not found.")
+    else:
+        credential_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
 
-    firebase_admin.initialize_app(
-        credentials.Certificate(credential_path)
-    )
+        if not credential_path:
+            local_app_data = os.getenv("LOCALAPPDATA", "")
+            credential_path = os.path.join(
+                local_app_data, "MediConnect", "firebase-admin.json"
+            )
+
+        if not os.path.isfile(credential_path):
+            raise RuntimeError(
+                "Firebase Admin credentials were not configured."
+            )
+
+        firebase_credential = credentials.Certificate(credential_path)
+
+    firebase_admin.initialize_app(firebase_credential)
 
 db = firestore.client()
 
@@ -119,7 +133,6 @@ async def upload_medical_report(
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(status_code=413, detail="PDF must be smaller than 10 MB.")
 
-    # Explicit sharing: capture only currently active doctor relationships.
     shared_doctors = []
 
     if share_with_doctors:
@@ -207,7 +220,6 @@ def get_doctor_reports(user: dict = Depends(get_current_user)):
         data = document.to_dict() or {}
         patient_uid = data.get("patientUid")
 
-        # Check consent relationship again at read time.
         if (
             data.get("shared") is True
             and patient_uid
